@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>病理檢體送檢作業稽核系統</title>
+<style>
+:root{--bg:#f2f5f7;--surface:#fff;--ink:#17262e;--muted:#5b6b74;--line:#d3dce1;--accent:#0f5e73;--accent-ink:#fff;--ok:#1b7a4b;--ok-bg:#e3f3ea;--bad:#b3382c;--bad-bg:#fbe7e4;--na:#5b6b74;--na-bg:#e9eef1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11191d;--surface:#192329;--ink:#e6eef1;--muted:#9fb0b8;--line:#2d3b43;--accent:#5cc0d8;--accent-ink:#06222b;--ok:#6fd39b;--ok-bg:#16352a;--bad:#ff9a8c;--bad-bg:#3d1f1b;--na:#9fb0b8;--na-bg:#212d33}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 120px}
+header{padding:8px 0 20px}
+.hd{display:flex;align-items:center;gap:16px}
+.logo{height:64px;width:auto;background:#fff;border-radius:10px;padding:6px 10px;border:1px solid var(--line)}
+.logo[src=""]{display:none}
+header p{margin:0;color:var(--accent);font-size:13px;font-weight:700;line-height:1.6}
+h1{margin:4px 0 0;font-size:26px;line-height:1.3;letter-spacing:.02em}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+h2{margin:0 0 14px;font-size:18px}
+.grp{margin:20px 0 4px;font-size:16px;color:var(--accent);padding-left:10px;border-left:4px solid var(--accent)}
+.grp:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input[type=text],input[type=password],input[type=date],input[type=time],textarea{min-width:0;width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:64px;resize:vertical}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--bg)}
+.chips input{accent-color:var(--accent);width:18px;height:18px}
+.item{border-top:1px solid var(--line);padding:14px 0}
+.grp+.item{border-top:0;padding-top:8px}
+.item .q{margin:0 0 10px;font-weight:500}
+.item .q b{color:var(--accent);margin-right:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg label{position:relative;text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:10px 4px;cursor:pointer;font-weight:500;background:var(--bg);user-select:none}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.seg label:has(input[value=ok]:checked){background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.seg label:has(input[value=bad]:checked){background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.seg label:has(input[value=na]:checked){background:var(--na-bg);border-color:var(--na);color:var(--na)}
+.note{display:none;margin-top:10px}
+.item.bad .note{display:block}
+.item.missing .q{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:var(--bg);border-radius:8px;padding:10px 4px}
+.stats strong{display:block;font-size:24px;line-height:1.2}
+.stats span{font-size:13px;color:var(--muted)}
+.rate strong{color:var(--accent)}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.sigs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.sigs{grid-template-columns:1fr}}
+.pad{position:relative;border:1.5px dashed var(--line);border-radius:8px;background:#fff;height:150px;overflow:hidden}
+.pad canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.pad .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa7ae;font-size:14px;pointer-events:none}
+.pad.signed .ph{display:none}
+.pad.missing{border-color:var(--bad)}
+.sigfoot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:8px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.link{background:none;border:0;color:var(--accent);padding:4px 6px;font-weight:600}
+.submitbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.submitbar div{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.submitbar span{flex:1;font-size:14px;color:var(--muted)}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;padding:12px 22px;font-weight:700}
+.ghost{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);padding:12px 18px;font-weight:700}
+@media (max-width:480px){.submitbar div{flex-wrap:wrap}.submitbar span{flex-basis:100%}.submitbar button{flex:1}}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:10px 6px;font-weight:600}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.lh h2{margin:0}
+.rec{border-top:1px solid var(--line);padding:10px 0}
+.rec summary{display:grid;grid-template-columns:1.5fr 1fr 64px;gap:8px;cursor:pointer}
+.rb{padding:10px 0 4px;font-size:15px}
+.rb p{margin:4px 0}
+.rb img{max-width:200px;background:#fff;border:1px solid var(--line);border-radius:6px}
+.bar{height:10px;border-radius:5px;background:var(--na-bg);overflow:hidden;margin:4px 0 14px}
+.bar i{display:block;height:100%;background:var(--ok)}
+#done{display:none}
+#done img{max-width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dt{color:var(--muted)}dd{margin:0}
+.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:600}
+.t-ok{background:var(--ok-bg);color:var(--ok)}.t-bad{background:var(--bad-bg);color:var(--bad)}.t-na{background:var(--na-bg);color:var(--na)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><img class="logo" id="logo" alt="醫院標誌" src="data:image/png;base64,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"><div>
+<p>戴德森醫療財團法人嘉義基督教醫院</p><p>醫療品質部｜病人安全科</p>
+<h1>病理檢體送檢作業稽核電子表單</h1></div></header>
+<nav class="tabs"><button type="button" class="tab" data-t="form" aria-selected="true">填寫稽核</button><button type="button" class="tab" data-t="list">稽核紀錄</button><button type="button" class="tab" data-t="stats">統計</button><button type="button" class="tab" data-t="set">設定</button></nav>
+
+<form id="f" novalidate>
+<section>
+  <h2>一、基本資料</h2>
+  <div class="row">
+    <div><label class="f" for="date">稽核日期與時間</label><div style="display:grid;grid-template-columns:3fr 2fr;gap:8px"><input type="date" id="date" aria-label="稽核日期"><input type="time" id="time" aria-label="稽核時間"></div></div>
+    <div><label class="f" for="auditor">稽核人員姓名</label><input type="text" id="auditor" placeholder="請輸入姓名" autocomplete="off"></div>
+  </div>
+  <div style="margin-top:16px"><label class="f">稽核方式（可複選）</label>
+    <div class="chips">
+      <label><input type="checkbox" name="method" value="現場觀察">現場觀察</label>
+      <label><input type="checkbox" name="method" value="系統紀錄查核">系統紀錄查核</label>
+      <label><input type="checkbox" name="method" value="口述">口述</label>
+    </div></div>
+  <div style="margin-top:16px"><label class="f">送檢類型</label>
+    <div class="chips">
+      <label><input type="radio" name="birth" value="固定時段送檢">固定時段送檢</label>
+      <label><input type="radio" name="birth" value="臨時急送">臨時急送</label>
+      <label><input type="radio" name="birth" value="不適用">不適用</label>
+    </div></div>
+</section>
+
+<section>
+  <h2>二、病理檢體作業稽核</h2>
+  <p class="hint" style="margin:-6px 0 8px">請依實際稽核情形選擇結果。選「不符合」時可填寫改善說明。</p>
+  <div id="items"></div>
+</section>
+
+<section>
+  <h2>三、稽核結果</h2>
+  <div class="stats">
+    <div><strong id="sOk">0</strong><span>符合</span></div>
+    <div><strong id="sBad">0</strong><span>不符合</span></div>
+    <div><strong id="sNa">0</strong><span>不適用</span></div>
+    <div class="rate"><strong id="sRate">－</strong><span>符合率</span></div>
+  </div>
+  <p class="hint">符合率＝符合 ÷（符合＋不符合），不適用項目不列入計算，由系統自動計算。</p>
+  <div style="margin-top:18px"><label class="f" for="advice">稽核建議</label>
+  <textarea id="advice" style="min-height:96px" placeholder="可填寫整體觀察、改善建議或追蹤事項（選填）"></textarea></div>
+</section>
+
+<section>
+  <h2>四、電子簽名</h2>
+  <div class="sigs">
+    <div><label class="f">稽核人員簽名（必填）</label>
+      <div class="pad" id="pad1"><canvas></canvas><div class="ph">請在此處簽名</div></div>
+      <div class="sigfoot"><span id="t1">尚未簽名</span><button type="button" class="link" data-clear="1">清除重簽</button></div></div>
+    <div><label class="f">單位主管簽名（選填，可事後在「稽核紀錄」補簽）</label>
+      <div class="pad" id="pad2"><canvas></canvas><div class="ph">請在此處簽名</div></div>
+      <div class="sigfoot"><span id="t2">尚未簽名</span><button type="button" class="link" data-clear="2">清除重簽</button></div></div>
+  </div>
+</section>
+<section id="done" aria-live="polite"></section>
+</form>
+
+<div id="vList" hidden></div>
+<div id="vStats" hidden></div>
+<div id="vSet" hidden><section><h2>同步到 Google 試算表</h2>
+<p class="hint" style="margin:-6px 0 14px">設定後，每次送出稽核會同時把紀錄傳到你的 Google 試算表。</p>
+<label class="f" for="cfgUrl">Apps Script 網址</label><input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+<label class="f" for="cfgKey" style="margin-top:14px">通關密碼</label><input type="password" id="cfgKey" placeholder="與 Apps Script 程式中的 SECRET 相同" autocomplete="off">
+<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button type="button" class="primary" id="cfgSave">儲存設定</button><button type="button" class="ghost" id="cfgTest">測試連線</button><button type="button" class="link" id="cfgClear">清除設定</button></div>
+<p class="hint" id="cfgMsg" aria-live="polite"></p></section></div>
+</div>
+
+<div class="submitbar"><div>
+  <span id="msg">請填寫稽核項目並簽名後送出</span>
+  <button type="button" class="ghost" id="pdf">匯出 PDF</button>
+  <button type="button" class="primary" id="submit">送出稽核紀錄</button>
+</div></div>
+
+<script>
+/* ===== 題目 ===== */
+const GROUPS=[
+{t:"一、病理檢體封裝及核對",items:[
+"檢查醫師及技術師是否共同確認檢體及標籤資料無誤？",
+"檢查醫師及技術師是否於專用封籤條上個別簽名？",
+"專用封籤條是否黏貼於檢體盒蓋上？",
+"病理組織檢查單是否完整填寫病歷號碼、姓名、檢查醫師、採檢部位及採檢日期等資料？",
+"病理標籤是否正確黏貼於檢體罐？",
+"病理檢查單、病理標籤及實際檢體資訊是否一致？"]},
+{t:"二、病理檢體送出核對",items:[
+"固定時段送檢或臨時急送時，是否使用大同系統「檢查排檢系統－7.病理送出作業」執行核對？",
+"是否核對病理檢查單、檢體標籤及實際檢體內容是否相符？",
+"是否確認病理檢查單所列檢體數量及件數與實際檢體一致？",
+"完成系統核對後，是否列印病理送出清單？",
+"是否再次核對病理送出清單與病理檢查單之數量及件數？",
+"病理送出清單是否由核對人員簽名確認？"]},
+{t:"三、病理檢體包裝及傳送",items:[
+"病理檢體、病理檢查單及病理送出清單是否完整放入不透明檢體傳送盒？",
+"傳送盒送出前是否確實上鎖？",
+"傳送人員是否親自將檢體交給病理科人員核對？"]}
+];
+const ITEMS=GROUPS.flatMap(g=>g.items);
+const GSTART={};{let c=0;GROUPS.forEach(g=>{GSTART[c]=g.t;c+=g.items.length})}
+const LBL={ok:"符合",bad:"不符合",na:"不適用"};
+const KEY="pathology_audits_v1",CFG_KEY="pathology_sync_cfg_v1";
+const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const $=s=>document.querySelector(s);
+const pad2=n=>String(n).padStart(2,"0");
+const stamp=d=>`${d.getFullYear()}/${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const ESC=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rt=v=>v==null?"－":v+"%";
+const fmtR=r=>(r.date||"").replace(/-/g,"/")+" "+(r.time||"");
+
+/* ===== 產生題目 ===== */
+const box=$("#items");
+ITEMS.forEach((t,i)=>{
+  const n=i+1;
+  if(GSTART[i])box.insertAdjacentHTML("beforeend",`<h3 class="grp">${GSTART[i]}</h3>`);
+  box.insertAdjacentHTML("beforeend",
+  `<div class="item" id="it${n}"><p class="q"><b>${n}.</b>${t}</p>
+   <div class="seg" role="radiogroup" aria-label="${t}">
+    <label><input type="radio" name="r${n}" value="ok">符合</label>
+    <label><input type="radio" name="r${n}" value="bad">不符合</label>
+    <label><input type="radio" name="r${n}" value="na">不適用</label>
+   </div>
+   <div class="note"><textarea id="n${n}" placeholder="改善說明（選填）"></textarea></div></div>`);
+});
+const val=n=>{const c=document.querySelector(`input[name=r${n}]:checked`);return c?c.value:null};
+function stats(){
+  let ok=0,bad=0,na=0;
+  ITEMS.forEach((_,i)=>{const n=i+1,v=val(n);
+    if(v==="ok")ok++;else if(v==="bad")bad++;else if(v==="na")na++;
+    const it=$("#it"+n);it.classList.toggle("bad",v==="bad");if(v)it.classList.remove("missing");});
+  $("#sOk").textContent=ok;$("#sBad").textContent=bad;$("#sNa").textContent=na;
+  const d=ok+bad,rate=d?Math.round(ok/d*1000)/10:null;
+  $("#sRate").textContent=rate===null?"－":rate+"%";
+  return{ok,bad,na,rate};
+}
+box.addEventListener("change",stats);
+
+/* ===== 簽名板 ===== */
+function attach(cv,on){
+  const x=cv.getContext("2d");cv.width=800;cv.height=300;
+  x.lineWidth=5;x.lineCap=x.lineJoin="round";x.strokeStyle=x.fillStyle="#0b1f2a";
+  let d=false,l=null;
+  const P=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*300/r.height}};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);d=true;l=P(e);x.beginPath();x.arc(l.x,l.y,2.5,0,7);x.fill();on()};
+  cv.onpointermove=e=>{if(!d)return;const p=P(e);x.beginPath();x.moveTo(l.x,l.y);x.lineTo(p.x,p.y);x.stroke();l=p};
+  cv.onpointerup=cv.onpointercancel=()=>{d=false};
+}
+const pads={};
+[1,2].forEach(k=>{
+  const wrap=$("#pad"+k),cv=wrap.querySelector("canvas");
+  pads[k]={cv,signed:false,time:null,clear(){cv.getContext("2d").clearRect(0,0,800,300);this.signed=false;this.time=null;wrap.classList.remove("signed");$("#t"+k).textContent="尚未簽名"}};
+  attach(cv,()=>{const p=pads[k];if(!p.signed){p.signed=true;p.time=new Date();wrap.classList.add("signed");wrap.classList.remove("missing");$("#t"+k).textContent="簽名時間 "+stamp(p.time)}});
+});
+document.querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>pads[b.dataset.clear].clear());
+const small=cv=>{const t=document.createElement("canvas");t.width=400;t.height=150;t.getContext("2d").drawImage(cv,0,0,400,150);return t.toDataURL("image/png")};
+function autoDT(){const d=new Date();$("#date").value=d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());$("#time").value=pad2(d.getHours())+":"+pad2(d.getMinutes())}
+autoDT();
+
+/* ===== 本機儲存 ===== */
+function loadAll(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
+let RECS=loadAll();
+const methodsNow=()=>[...document.querySelectorAll("input[name=method]:checked")].map(x=>x.value);
+
+/* ===== 送出 ===== */
+$("#submit").onclick=async()=>{
+  const errs=[],m=$("#msg");
+  if(!$("#auditor").value.trim())errs.push("稽核人員姓名");
+  if(!document.querySelector("input[name=birth]:checked"))errs.push("送檢類型");
+  const miss=ITEMS.map((_,i)=>i+1).filter(n=>!val(n));
+  miss.forEach(n=>$("#it"+n).classList.add("missing"));
+  if(miss.length)errs.push("稽核項目 "+miss.join("、"));
+  if(!pads[1].signed){errs.push("稽核人員簽名");$("#pad1").classList.add("missing")}
+  if(errs.length){m.style.color="var(--bad)";m.textContent="尚未完成："+errs.join("、");
+    (document.querySelector(".missing")||$("#auditor")).scrollIntoView({block:"center",behavior:"smooth"});return}
+  m.style.color="";m.textContent="儲存中…";$("#submit").disabled=true;
+  const s=stats(),birth=document.querySelector("input[name=birth]:checked").value;
+  const rec={id:String(Date.now()),ts:new Date().toISOString(),date:$("#date").value,time:$("#time").value,auditor:$("#auditor").value.trim(),
+    method:methodsNow(),birth,items:ITEMS.map((_,i)=>val(i+1)),notes:ITEMS.map((_,i)=>$("#n"+(i+1)).value.trim()),
+    ok:s.ok,bad:s.bad,na:s.na,rate:s.rate,advice:$("#advice").value.trim(),
+    sig1:small(pads[1].cv),sig2:pads[2].signed?small(pads[2].cv):"",
+    sigTime1:pads[1].time.toISOString(),sigTime2:pads[2].time?pads[2].time.toISOString():""};
+  try{const arr=loadAll();arr.unshift(rec);localStorage.setItem(KEY,JSON.stringify(arr));RECS=arr}
+  catch(e){m.style.color="var(--bad)";m.textContent="儲存失敗（瀏覽器儲存空間不足或被停用），請先按「匯出 PDF」留存";$("#submit").disabled=false;return}
+  let msg="已儲存在這台裝置的瀏覽器中",bad=false;
+  if(cfg().url){m.textContent="已儲存，正在同步到 Google 試算表…";
+    const ok=await syncOne(rec);try{localStorage.setItem(KEY,JSON.stringify(RECS))}catch(x){}
+    msg=ok?"已儲存並同步到 Google 試算表":"已儲存在本機，但同步失敗；可到「稽核紀錄」按「補傳」";bad=!ok}
+  m.style.color=bad?"var(--bad)":"";m.textContent=msg;
+  renderList();renderStats();showDone(rec,s);
+};
+function showDone(r,s){
+  const tag=v=>`<span class="tag t-${v}">${LBL[v]}</span>`;
+  const bads=ITEMS.map((t,i)=>({n:i+1,t,v:r.items[i],note:r.notes[i]})).filter(x=>x.v==="bad");
+  $("#done").style.display="block";
+  $("#done").innerHTML=`<h2>稽核紀錄已送出</h2><dl>
+   <dt>稽核日期時間</dt><dd>${ESC(fmtR(r))}</dd>
+   <dt>稽核人員</dt><dd>${ESC(r.auditor)}</dd>
+   <dt>稽核方式</dt><dd>${ESC(r.method.join("、")||"未選擇")}</dd>
+   <dt>送檢類型</dt><dd>${ESC(r.birth)}</dd>
+   <dt>結果</dt><dd>${tag("ok")} ${s.ok}　${tag("bad")} ${s.bad}　${tag("na")} ${s.na}　符合率 ${rt(s.rate)}</dd>
+   ${bads.length?`<dt>不符合項目</dt><dd>${bads.map(b=>`${b.n}. ${ESC(b.t)}${b.note?"<br>改善說明："+ESC(b.note):""}`).join("<br>")}</dd>`:""}
+   <dt>稽核建議</dt><dd>${ESC(r.advice).replace(/\n/g,"<br>")||"（無）"}</dd>
+   <dt>稽核人員簽名</dt><dd><img alt="稽核人員簽名" src="${r.sig1}" width="240"></dd>
+   ${r.sig2?`<dt>單位主管簽名</dt><dd><img alt="單位主管簽名" src="${r.sig2}" width="240"></dd>`:""}
+  </dl><p style="margin-top:14px"><button type="button" class="ghost" id="again">填寫下一份</button></p>`;
+  $("#done").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("#done").addEventListener("click",e=>{if(e.target.id!=="again")return;
+  const a=$("#auditor").value;$("#f").reset();$("#auditor").value=a;[1,2].forEach(k=>pads[k].clear());
+  document.querySelectorAll(".missing").forEach(x=>x.classList.remove("missing"));stats();
+  $("#done").style.display="none";$("#done").innerHTML="";autoDT();$("#submit").disabled=false;
+  $("#msg").style.color="";$("#msg").textContent="請填寫稽核項目並簽名後送出";window.scrollTo(0,0)});
+
+/* ===== 分頁 ===== */
+function show(t){
+  $("#f").hidden=t!=="form";$("#vList").hidden=t!=="list";$("#vStats").hidden=t!=="stats";$("#vSet").hidden=t!=="set";$(".submitbar").hidden=t!=="form";
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));window.scrollTo(0,0)}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+/* ===== PDF ===== */
+const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+function formData(){
+  const s=stats(),b=document.querySelector("input[name=birth]:checked");
+  return{date:$("#date").value,time:$("#time").value,auditor:$("#auditor").value.trim(),method:methodsNow(),birth:b?b.value:"",
+    items:ITEMS.map((_,i)=>val(i+1)),notes:ITEMS.map((_,i)=>$("#n"+(i+1)).value.trim()),
+    ok:s.ok,bad:s.bad,na:s.na,rate:s.rate,advice:$("#advice").value.trim(),
+    sig1:pads[1].signed?pads[1].cv:null,sig2:pads[2].signed?pads[2].cv:null,sigTime1:pads[1].time,sigTime2:pads[2].time};
+}
+async function recData(r){
+  return Object.assign({},r,{sig1:r.sig1?await loadImg(r.sig1):null,sig2:r.sig2?await loadImg(r.sig2):null,
+    sigTime1:r.sigTime1?new Date(r.sigTime1):null,sigTime2:r.sigTime2?new Date(r.sigTime2):null});
+}
+function buildPages(d){
+  const W=1240,H=1754,M=90,CW=W-2*M,pages=[];let cv,c,y;
+  const newPage=()=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;c=cv.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,W,H);c.textBaseline="top";pages.push(cv);y=M};
+  const ensure=h=>{if(y+h>H-M-30)newPage()};
+  const wrapT=(t,w,f)=>{c.font=f;const out=[];String(t).split("\n").forEach(p=>{let l="";for(const ch of p){if(c.measureText(l+ch).width>w&&l){out.push(l);l=ch}else l+=ch}out.push(l)});return out};
+  const para=(t,o={})=>{const{size=26,x=M,w=CW,color="#17262e",weight="400",gap=10}=o;const f=`${weight} ${size}px ${FONT}`,lh=size*1.55;
+    wrapT(t,w,f).forEach(l=>{ensure(lh);c.font=f;c.fillStyle=color;c.textAlign="left";c.fillText(l,x,y);y+=lh});y+=gap};
+  const rule=()=>{c.fillStyle="#d3dce1";c.fillRect(M,y,CW,2);y+=18};
+  const head=t=>{ensure(90);y+=14;para(t,{size:32,weight:"700",color:"#0f5e73",gap:2});rule()};
+  newPage();
+  const lg=$("#logo"),ok=lg.naturalWidth>0,lh2=100,lw2=ok?lg.naturalWidth/lg.naturalHeight*lh2:0,top0=y;
+  if(ok){try{c.drawImage(lg,M,top0,lw2,lh2)}catch(e){}}
+  const tx=M+(ok?lw2+30:0),tw=CW-(ok?lw2+30:0);
+  para("戴德森醫療財團法人嘉義基督教醫院",{size:24,x:tx,w:tw,color:"#0f5e73",gap:0});
+  para("醫療品質部｜病人安全科",{size:24,x:tx,w:tw,color:"#0f5e73",weight:"600",gap:4});
+  para("病理檢體送檢作業稽核紀錄",{size:46,x:tx,w:tw,weight:"700",gap:8});
+  y=Math.max(y,top0+(ok?lh2:0)+14);rule();
+  head("一、基本資料");
+  [["稽核日期時間",(d.date||"").replace(/-/g,"/")+" "+(d.time||"")],["稽核人員",d.auditor||"未填"],["稽核方式",(d.method||[]).join("、")||"未選擇"],["送檢類型",d.birth||"未選擇"]].forEach(([k,v])=>{
+    ensure(44);c.font=`400 26px ${FONT}`;c.fillStyle="#5b6b74";c.textAlign="left";c.fillText(k,M,y);c.fillStyle="#17262e";c.fillText(v,M+190,y);y+=44});
+  head("二、病理檢體作業稽核");
+  const COL={ok:"#1b7a4b",bad:"#b3382c",na:"#5b6b74"};
+  ITEMS.forEach((t,i)=>{
+    const n=i+1,v=(d.items||[])[i],f=`400 26px ${FONT}`,lh=40;
+    if(GSTART[i])para(GSTART[i],{size:27,weight:"700",color:"#0f5e73",gap:4});
+    const ls=wrapT(`${n}. ${t}`,CW-200,f);ensure(ls.length*lh+16);
+    const top=y;ls.forEach(l=>{c.font=f;c.fillStyle="#17262e";c.textAlign="left";c.fillText(l,M,y);y+=lh});
+    c.font=`700 26px ${FONT}`;c.fillStyle=v?COL[v]:"#999";c.textAlign="right";c.fillText(v?LBL[v]:"未填",W-M,top);c.textAlign="left";
+    const note=((d.notes||[])[i]||"").trim();if(v==="bad"&&note)para("改善說明："+note,{size:23,x:M+30,w:CW-30,color:"#b3382c",gap:2});
+    y+=12});
+  head("三、稽核結果");
+  para(`符合 ${d.ok} 項　不符合 ${d.bad} 項　不適用 ${d.na} 項　符合率 ${rt(d.rate)}`,{weight:"600"});
+  para("稽核建議",{weight:"600",gap:2});
+  para(d.advice||"（無）",{x:M+30,w:CW-30});
+  ensure(380);head("四、電子簽名");
+  const bw=(CW-40)/2;
+  [1,2].forEach(k=>{const x=M+(k-1)*(bw+40),g=d["sig"+k],tm=d["sigTime"+k];
+    c.font=`600 24px ${FONT}`;c.fillStyle="#17262e";c.textAlign="left";c.fillText(k===1?"稽核人員簽名":"單位主管簽名",x,y);
+    c.strokeStyle="#9aa7ae";c.lineWidth=2;c.strokeRect(x,y+40,bw,200);
+    if(g){const sw=g.naturalWidth||g.width,sh=g.naturalHeight||g.height,r=Math.min((bw-20)/sw,180/sh);try{c.drawImage(g,x+10,y+50,sw*r,sh*r)}catch(e){}}
+    c.font=`400 20px ${FONT}`;c.fillStyle="#5b6b74";c.fillText(g?"簽名時間 "+(tm?stamp(tm):""):"（未簽名）",x,y+252)});
+  pages.forEach((p,i)=>{const g=p.getContext("2d");g.font=`400 20px ${FONT}`;g.fillStyle="#5b6b74";g.textAlign="center";g.textBaseline="top";g.fillText(`第 ${i+1} / ${pages.length} 頁`,W/2,H-70)});
+  return pages;
+}
+function toPDF(pages){
+  const enc=new TextEncoder(),chunks=[],offs=[];let pos=0;
+  const add=x=>{const b=typeof x==="string"?enc.encode(x):x;chunks.push(b);pos+=b.length};
+  const obj=(n,body)=>{offs[n]=pos;add(`${n} 0 obj\n${body}\nendobj\n`)};
+  add("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${3+3*i} 0 R`).join(" ")}] /Count ${pages.length} >>`);
+  pages.forEach((p,i)=>{
+    const pg=3+3*i,ct=4+3*i,im=5+3*i;
+    const bin=atob(p.toDataURL("image/jpeg",0.92).split(",")[1]),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+    obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    const st="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+    obj(ct,`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+    offs[im]=pos;add(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${u.length} >>\nstream\n`);add(u);add("\nendstream\nendobj\n");
+  });
+  const n=3+3*pages.length,xr=pos;let x=`xref\n0 ${n}\n0000000000 65535 f \n`;
+  for(let k=1;k<n;k++)x+=String(offs[k]).padStart(10,"0")+" 00000 n \n";
+  add(x+`trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(chunks,{type:"application/pdf"});
+}
+function download(filename,data){
+  const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$("#pdf").onclick=()=>{
+  const m=$("#msg");m.style.color="";
+  try{download(`病理送檢稽核_${$("#date").value||"未填日期"}.pdf`,toPDF(buildPages(formData())));m.textContent="PDF 已匯出"}
+  catch(e){m.style.color="var(--bad)";m.textContent="匯出失敗，請稍後再試"}
+};
+
+/* ===== Google 試算表同步 ===== */
+function cfg(){try{return JSON.parse(localStorage.getItem(CFG_KEY)||"{}")}catch(e){return{}}}
+const NOTE_IDX=5+ITEMS.length+4;
+function rowOf(r){
+  const it=r.items||[],nt=r.notes||[];
+  const notes=ITEMS.map((_,i)=>it[i]==="bad"&&nt[i]?(i+1)+". "+nt[i]:"").filter(Boolean).join("\n");
+  return[(r.date||"").replace(/-/g,"/"),r.time||"",r.auditor||"",(r.method||[]).join("、"),r.birth||"",
+    ...ITEMS.map((_,i)=>LBL[it[i]]||""),r.ok||0,r.bad||0,r.na||0,r.rate==null?"":r.rate/100,notes,r.advice||"",stamp(new Date(r.ts)),String(r.id)];
+}
+async function post(payload){
+  const c=cfg();
+  const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:c.key||""},payload))});
+  return res.json();
+}
+async function syncOne(r){try{const j=await post({id:String(r.id),row:rowOf(r)});if(j&&j.ok){r.synced=true;return true}}catch(e){}return false}
+const unsyncedBtn=()=>{const n=cfg().url?RECS.filter(r=>!r.synced).length:0;return n?`<button type="button" class="ghost" id="resync">補傳 ${n} 筆</button>`:""};
+async function resync(){
+  const b=$("#resync");if(b){b.disabled=true;b.textContent="補傳中…"}
+  let ok=0,fail=0;
+  for(const r of RECS.slice().reverse()){if(r.synced)continue;if(await syncOne(r))ok++;else fail++}
+  try{localStorage.setItem(KEY,JSON.stringify(RECS))}catch(x){}
+  renderList();alert("補傳完成：成功 "+ok+" 筆"+(fail?"，失敗 "+fail+" 筆（請檢查設定與網路）":"。"));
+}
+(function(){
+  const c=cfg();$("#cfgUrl").value=c.url||"";$("#cfgKey").value=c.key||"";
+  const msg=t=>{$("#cfgMsg").textContent=t};
+  const save=()=>{const u=$("#cfgUrl").value.trim();
+    if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u)){msg("網址格式不正確，應該是 https://script.google.com/macros/s/…/exec");return false}
+    localStorage.setItem(CFG_KEY,JSON.stringify({url:u,key:$("#cfgKey").value}));msg(u?"設定已儲存。建議按「測試連線」確認。":"已儲存（未設定同步）。");renderList();return true};
+  $("#cfgSave").onclick=save;
+  $("#cfgTest").onclick=async()=>{if(!save()||!cfg().url)return;msg("測試中…");
+    try{const j=await post({test:true});msg(j&&j.ok?"連線成功，密碼正確。":"連線到了，但被拒絕："+((j&&j.error)||"未知原因")+"（請檢查通關密碼）")}
+    catch(e){msg("無法連線，請檢查網址、網路，以及部署時「誰可以存取」是否設為「所有人」。")}};
+  $("#cfgClear").onclick=()=>{localStorage.removeItem(CFG_KEY);$("#cfgUrl").value="";$("#cfgKey").value="";msg("已清除同步設定。");renderList()};
+})();
+
+/* ===== 稽核紀錄（含主管補簽、單筆 PDF、CSV） ===== */
+let OPEN=null,ONLYP=false;
+function renderList(){
+  const el=$("#vList");
+  if(!RECS.length){el.innerHTML='<section><h2>稽核紀錄</h2><p class="hint">目前還沒有紀錄。送出第一份稽核後會顯示在這裡。</p></section>';return}
+  const pend=RECS.filter(r=>!r.sig2).length,list=ONLYP?RECS.filter(r=>!r.sig2):RECS;
+  const img=(s,t)=>s?`<img alt="${t}" src="${ESC(s)}"> `:"";
+  el.innerHTML=`<section><div class="lh"><h2>稽核紀錄（${RECS.length} 筆，待主管簽核 ${pend} 筆）</h2><span style="display:flex;gap:8px">${unsyncedBtn()}<button type="button" class="ghost" id="csv">匯出 CSV</button></span></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><input type="checkbox" id="onlyP"${ONLYP?" checked":""} style="width:18px;height:18px;accent-color:var(--accent)">只看待主管簽核</label>
+  <p class="hint" style="margin:0 0 6px">紀錄只存在這台裝置的這個瀏覽器中，請定期匯出 CSV 或同步到 Google 試算表備份。清除瀏覽器資料會一併刪除紀錄。</p>`+
+  (list.length?list.map(r=>{const it=r.items||[],nt=r.notes||[],id=ESC(r.id);
+    const sign=r.sig2
+      ?`<p>${img(r.sig1,"稽核人員簽名")}${img(r.sig2,"單位主管簽名")}</p><p class="hint">主管簽核時間：${r.sigTime2?stamp(new Date(r.sigTime2)):""}</p>`
+      :`<p>${img(r.sig1,"稽核人員簽名")}</p><p style="margin:10px 0 4px;font-weight:600">單位主管簽核</p>
+        <div class="pad" style="height:120px"><canvas class="sc" data-id="${id}"></canvas><div class="ph">主管請在此簽名</div></div>
+        <div class="sigfoot"><span></span><span><button type="button" class="link" data-sclear="${id}">清除重簽</button> <button type="button" class="primary" data-ssave="${id}" style="padding:8px 16px">確認簽核</button></span></div>`;
+    return `<details class="rec"${r.id===OPEN?" open":""}><summary><span>${ESC(fmtR(r))}${cfg().url&&!r.synced?' <small style="color:var(--bad)">未同步</small>':""}${r.sig2?"":' <small style="color:#b7791f">待主管簽核</small>'}</span><span>${ESC(r.auditor)}</span><b>${rt(r.rate)}</b></summary><div class="rb">
+    <p>稽核方式：${ESC((r.method||[]).join("、")||"未選擇")}　送檢類型：${ESC(r.birth)}</p>
+    ${ITEMS.map((t,i)=>`<p><span class="tag t-${it[i]||"na"}">${LBL[it[i]]||"未填"}</span> ${i+1}. ${ESC(t)}${nt[i]?`<br><small>改善說明：${ESC(nt[i])}</small>`:""}</p>`).join("")}
+    <p>稽核建議：${ESC(r.advice||"（無）")}</p>${sign}
+    <p><button type="button" class="ghost" data-pdf="${id}" style="padding:8px 16px;margin-right:10px">匯出此筆 PDF</button><button type="button" class="link" data-del="${id}" style="color:var(--bad)">刪除此筆</button></p></div></details>`}).join(""):'<p class="hint">目前沒有待主管簽核的紀錄。</p>')+"</section>";
+  $("#csv").onclick=exportCsv;const rb=$("#resync");if(rb)rb.onclick=resync;
+  $("#onlyP").onchange=e=>{ONLYP=e.target.checked;renderList()};
+  el.querySelectorAll("canvas.sc").forEach(cv=>attach(cv,()=>{cv.dataset.signed="1";cv.parentElement.classList.add("signed")}));
+}
+$("#vList").addEventListener("click",async e=>{
+  const d=e.target.dataset||{},vl=$("#vList");
+  if(d.sclear){const c=vl.querySelector(`canvas.sc[data-id="${d.sclear}"]`);if(c){c.getContext("2d").clearRect(0,0,800,300);delete c.dataset.signed;c.parentElement.classList.remove("signed")}}
+  if(d.ssave){
+    const c=vl.querySelector(`canvas.sc[data-id="${d.ssave}"]`);
+    if(!c||!c.dataset.signed){alert("請先在簽名框內簽名");return}
+    const arr=loadAll(),r=arr.find(x=>x.id===d.ssave);if(!r)return;
+    r.sig2=small(c);r.sigTime2=new Date().toISOString();r.synced=false;
+    try{localStorage.setItem(KEY,JSON.stringify(arr))}catch(x){alert("儲存失敗，瀏覽器儲存空間不足");return}
+    RECS=arr;const nx=ONLYP?RECS.find(x=>!x.sig2):null;OPEN=ONLYP?(nx?nx.id:null):d.ssave;
+    if(cfg().url){await syncOne(r);try{localStorage.setItem(KEY,JSON.stringify(RECS))}catch(x){}}
+    renderList();
+  }
+  if(d.del){
+    if(!confirm("確定要刪除這筆稽核紀錄嗎？刪除後無法復原。"))return;
+    RECS=loadAll().filter(r=>r.id!==d.del);try{localStorage.setItem(KEY,JSON.stringify(RECS))}catch(x){}renderList();renderStats();
+  }
+  if(d.pdf){
+    const r=loadAll().find(x=>x.id===d.pdf);if(!r)return;
+    const b=e.target,old=b.textContent;b.disabled=true;b.textContent="產生中…";
+    try{download(`病理送檢稽核_${r.date||"未填日期"}_${(r.time||"").replace(":","")}.pdf`,toPDF(buildPages(await recData(r))))}
+    catch(x){alert("匯出失敗，請稍後再試")}
+    b.disabled=false;b.textContent=old;
+  }
+});
+function exportCsv(){
+  const head=["稽核日期","稽核時間","稽核人員","稽核方式","送檢類型",...ITEMS.map((_,i)=>"項目"+(i+1)),"符合","不符合","不適用","符合率","不符合改善說明","稽核建議"];
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows=RECS.map(r=>[r.date,r.time,r.auditor,(r.method||[]).join("、"),r.birth,...ITEMS.map((_,i)=>LBL[(r.items||[])[i]]||""),r.ok,r.bad,r.na,r.rate==null?"":r.rate+"%",rowOf(r)[NOTE_IDX],r.advice]);
+  download("病理送檢稽核紀錄.csv","\ufeff"+[head,...rows].map(a=>a.map(q).join(",")).join("\r\n"));
+}
+
+/* ===== 統計 ===== */
+function renderStats(){
+  const el=$("#vStats");
+  if(!RECS.length){el.innerHTML='<section><h2>統計</h2><p class="hint">有稽核紀錄後，這裡會顯示符合率與各項目的狀況。</p></section>';return}
+  const pc=(o,b)=>o+b?Math.round(o/(o+b)*1000)/10:null;
+  const tok=RECS.reduce((a,r)=>a+(r.ok||0),0),tbad=RECS.reduce((a,r)=>a+(r.bad||0),0);
+  const per=ITEMS.map((t,i)=>{let o=0,b=0;RECS.forEach(r=>{const v=(r.items||[])[i];if(v==="ok")o++;else if(v==="bad")b++});return{t,o,b,r:pc(o,b)}});
+  const mo={};RECS.forEach(r=>{const k=(r.date||"").slice(0,7);(mo[k]=mo[k]||{o:0,b:0,n:0});mo[k].o+=r.ok||0;mo[k].b+=r.bad||0;mo[k].n++});
+  el.innerHTML=`<section><h2>整體符合率</h2><div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="rate"><strong>${rt(pc(tok,tbad))}</strong><span>符合率</span></div><div><strong>${RECS.length}</strong><span>稽核份數</span></div><div><strong>${tbad}</strong><span>不符合項次</span></div></div></section>
+  <section><h2>各項目符合率</h2>${per.map((p,i)=>`<div><div>${i+1}. ${ESC(p.t)}</div><div class="bar"><i style="width:${p.r==null?0:p.r}%;${p.r!=null&&p.r<80?"background:var(--bad)":""}"></i></div><small>符合率 ${rt(p.r)}　不符合 ${p.b} 次</small></div>`).join("")}<p class="hint">符合率低於 80% 的項目以紅色標示。</p></section>
+  <section><h2>每月符合率</h2>${Object.keys(mo).sort().reverse().map(k=>`<p style="display:flex;justify-content:space-between;margin:6px 0"><span>${k.replace("-","/")}（${mo[k].n} 份）</span><b>${rt(pc(mo[k].o,mo[k].b))}</b></p>`).join("")}</section>`;
+}
+stats();renderList();renderStats();
+</script>
+</body>
+</html>
