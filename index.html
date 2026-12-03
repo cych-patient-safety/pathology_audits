@@ -98,10 +98,24 @@ dt{color:var(--muted)}dd{margin:0}
 <form id="f" novalidate>
 <section>
   <h2>一、基本資料</h2>
-  <div class="row">
-    <div><label class="f" for="date">稽核日期與時間</label><div style="display:grid;grid-template-columns:3fr 2fr;gap:8px"><input type="date" id="date" aria-label="稽核日期"><input type="time" id="time" aria-label="稽核時間"></div></div>
-    <div><label class="f" for="auditor">稽核人員姓名</label><input type="text" id="auditor" placeholder="請輸入姓名" autocomplete="off"></div>
+<div class="row">
+  <div>
+    <label class="f" for="date">稽核日期與時間</label>
+    <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px">
+      <input type="date" id="date" aria-label="稽核日期">
+      <input type="time" id="time" aria-label="稽核時間">
+    </div>
   </div>
+  <div>
+    <label class="f" for="auditor">稽核人員姓名</label>
+    <input type="text" id="auditor" placeholder="請輸入姓名" autocomplete="off">
+  </div>
+</div>
+
+<div style="margin-top:16px">
+  <label class="f" for="department">被稽核單位</label>
+  <input type="text" id="department" placeholder="請輸入被稽核單位，例如：72534" autocomplete="off">
+</div>
   <div style="margin-top:16px"><label class="f">稽核方式（可複選）</label>
     <div class="chips">
       <label><input type="checkbox" name="method" value="現場觀察">現場觀察</label>
@@ -184,8 +198,7 @@ const GROUPS=[
 "病理送出清單是否由核對人員簽名確認？"]},
 {t:"三、病理檢體包裝及傳送",items:[
 "病理檢體、病理檢查單及病理送出清單是否完整放入不透明檢體傳送盒？",
-"傳送盒送出前是否確實上鎖？",
-"傳送人員是否親自將檢體交給病理科人員核對？"]}
+"傳送盒送出前是否確實上鎖？",]}
 ];
 const ITEMS=GROUPS.flatMap(g=>g.items);
 const GSTART={};{let c=0;GROUPS.forEach(g=>{GSTART[c]=g.t;c+=g.items.length})}
@@ -256,6 +269,7 @@ const methodsNow=()=>[...document.querySelectorAll("input[name=method]:checked")
 $("#submit").onclick=async()=>{
   const errs=[],m=$("#msg");
   if(!$("#auditor").value.trim())errs.push("稽核人員姓名");
+  if(!$("#department").value.trim())errs.push("被稽核單位");
   if(!document.querySelector("input[name=birth]:checked"))errs.push("送檢類型");
   const miss=ITEMS.map((_,i)=>i+1).filter(n=>!val(n));
   miss.forEach(n=>$("#it"+n).classList.add("missing"));
@@ -265,7 +279,7 @@ $("#submit").onclick=async()=>{
     (document.querySelector(".missing")||$("#auditor")).scrollIntoView({block:"center",behavior:"smooth"});return}
   m.style.color="";m.textContent="儲存中…";$("#submit").disabled=true;
   const s=stats(),birth=document.querySelector("input[name=birth]:checked").value;
-  const rec={id:String(Date.now()),ts:new Date().toISOString(),date:$("#date").value,time:$("#time").value,auditor:$("#auditor").value.trim(),
+  const rec={id:String(Date.now()),ts:new Date().toISOString(),date:$("#date").value,time:$("#time").value,auditor:$("#auditor").value.trim(),department:$("#department").value.trim(),
     method:methodsNow(),birth,items:ITEMS.map((_,i)=>val(i+1)),notes:ITEMS.map((_,i)=>$("#n"+(i+1)).value.trim()),
     ok:s.ok,bad:s.bad,na:s.na,rate:s.rate,advice:$("#advice").value.trim(),
     sig1:small(pads[1].cv),sig2:pads[2].signed?small(pads[2].cv):"",
@@ -339,7 +353,10 @@ function buildPages(d){
   para("病理檢體送檢作業稽核紀錄",{size:46,x:tx,w:tw,weight:"700",gap:8});
   y=Math.max(y,top0+(ok?lh2:0)+14);rule();
   head("一、基本資料");
-  [["稽核日期時間",(d.date||"").replace(/-/g,"/")+" "+(d.time||"")],["稽核人員",d.auditor||"未填"],["稽核方式",(d.method||[]).join("、")||"未選擇"],["送檢類型",d.birth||"未選擇"]].forEach(([k,v])=>{
+  [["稽核日期時間",(d.date||"").replace(/-/g,"/")+" "+(d.time||"")],
+["被稽核單位",d.department||"未填"],
+["稽核人員",d.auditor||"未填"],
+  ["稽核方式",(d.method||[]).join("、")||"未選擇"],["送檢類型",d.birth||"未選擇"]].forEach(([k,v])=>{
     ensure(44);c.font=`400 26px ${FONT}`;c.fillStyle="#5b6b74";c.textAlign="left";c.fillText(k,M,y);c.fillStyle="#17262e";c.fillText(v,M+190,y);y+=44});
   head("二、病理檢體作業稽核");
   const COL={ok:"#1b7a4b",bad:"#b3382c",na:"#5b6b74"};
@@ -410,7 +427,33 @@ async function post(payload){
   const res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:c.key||""},payload))});
   return res.json();
 }
-async function syncOne(r){try{const j=await post({id:String(r.id),row:rowOf(r)});if(j&&j.ok){r.synced=true;return true}}catch(e){}return false}
+async function syncOne(r){
+  try{
+    const j=await post({
+      id:String(r.id),
+      date:r.date,
+      department:r.department||"",
+      time:r.time,
+      auditor:r.auditor,
+      method:r.method,
+      birth:r.birth,
+      items:r.items,
+      notes:r.notes,
+      ok:r.ok,
+      bad:r.bad,
+      na:r.na,
+      rate:r.rate,
+      advice:r.advice,
+      ts:r.ts
+    });
+
+    if(j&&j.ok){
+      r.synced=true;
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
 const unsyncedBtn=()=>{const n=cfg().url?RECS.filter(r=>!r.synced).length:0;return n?`<button type="button" class="ghost" id="resync">補傳 ${n} 筆</button>`:""};
 async function resync(){
   const b=$("#resync");if(b){b.disabled=true;b.textContent="補傳中…"}
@@ -449,7 +492,8 @@ function renderList(){
         <div class="pad" style="height:120px"><canvas class="sc" data-id="${id}"></canvas><div class="ph">主管請在此簽名</div></div>
         <div class="sigfoot"><span></span><span><button type="button" class="link" data-sclear="${id}">清除重簽</button> <button type="button" class="primary" data-ssave="${id}" style="padding:8px 16px">確認簽核</button></span></div>`;
     return `<details class="rec"${r.id===OPEN?" open":""}><summary><span>${ESC(fmtR(r))}${cfg().url&&!r.synced?' <small style="color:var(--bad)">未同步</small>':""}${r.sig2?"":' <small style="color:#b7791f">待主管簽核</small>'}</span><span>${ESC(r.auditor)}</span><b>${rt(r.rate)}</b></summary><div class="rb">
-    <p>稽核方式：${ESC((r.method||[]).join("、")||"未選擇")}　送檢類型：${ESC(r.birth)}</p>
+    <p>被稽核單位：${ESC(r.department||"未填")}</p>
+<p>稽核方式：${ESC((r.method||[]).join("、")||"未選擇")}　送檢類型：${ESC(r.birth)}</p>
     ${ITEMS.map((t,i)=>`<p><span class="tag t-${it[i]||"na"}">${LBL[it[i]]||"未填"}</span> ${i+1}. ${ESC(t)}${nt[i]?`<br><small>改善說明：${ESC(nt[i])}</small>`:""}</p>`).join("")}
     <p>稽核建議：${ESC(r.advice||"（無）")}</p>${sign}
     <p><button type="button" class="ghost" data-pdf="${id}" style="padding:8px 16px;margin-right:10px">匯出此筆 PDF</button><button type="button" class="link" data-del="${id}" style="color:var(--bad)">刪除此筆</button></p></div></details>`}).join(""):'<p class="hint">目前沒有待主管簽核的紀錄。</p>')+"</section>";
