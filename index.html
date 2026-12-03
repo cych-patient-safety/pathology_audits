@@ -210,7 +210,8 @@ const pad2=n=>String(n).padStart(2,"0");
 const stamp=d=>`${d.getFullYear()}/${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const ESC=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rt=v=>v==null?"－":v+"%";
-const fmtR=r=>(r.date||"").replace(/-/g,"/")+" "+(r.time||"");
+const formatDate=date=>date?String(date).replace(/-/g,"/"):"";
+const fmtR=r=>formatDate(r.date)+" "+(r.time||"");
 
 /* ===== 產生題目 ===== */
 const box=$("#items");
@@ -353,7 +354,7 @@ function buildPages(d){
   para("病理檢體送檢作業稽核紀錄",{size:46,x:tx,w:tw,weight:"700",gap:8});
   y=Math.max(y,top0+(ok?lh2:0)+14);rule();
   head("一、基本資料");
-  [["稽核日期時間",(d.date||"").replace(/-/g,"/")+" "+(d.time||"")],
+  [["稽核日期時間",formatDate(d.date)+" "+(d.time||"")],
 ["被稽核單位",d.department||"未填"],
 ["稽核人員",d.auditor||"未填"],
   ["稽核方式",(d.method||[]).join("、")||"未選擇"],["送檢類型",d.birth||"未選擇"]].forEach(([k,v])=>{
@@ -419,7 +420,7 @@ const NOTE_IDX=5+ITEMS.length+4;
 function rowOf(r){
   const it=r.items||[],nt=r.notes||[];
   const notes=ITEMS.map((_,i)=>it[i]==="bad"&&nt[i]?(i+1)+". "+nt[i]:"").filter(Boolean).join("\n");
-  return[(r.date||"").replace(/-/g,"/"),r.time||"",r.auditor||"",(r.method||[]).join("、"),r.birth||"",
+  return[formatDate(r.date),r.time||"",r.auditor||"",(r.method||[]).join("、"),r.birth||"",
     ...ITEMS.map((_,i)=>LBL[it[i]]||""),r.ok||0,r.bad||0,r.na||0,r.rate==null?"":r.rate/100,notes,r.advice||"",stamp(new Date(r.ts)),String(r.id)];
 }
 async function post(payload){
@@ -431,7 +432,7 @@ async function syncOne(r){
   try{
     const j=await post({
       id:String(r.id),
-      date:r.date,
+      date:formatDate(r.date),
       department:r.department||"",
       time:r.time,
       auditor:r.auditor,
@@ -529,7 +530,7 @@ $("#vList").addEventListener("click",async e=>{
 function exportCsv(){
   const head=["稽核日期","稽核時間","稽核人員","稽核方式","送檢類型",...ITEMS.map((_,i)=>"項目"+(i+1)),"符合","不符合","不適用","符合率","不符合改善說明","稽核建議"];
   const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-  const rows=RECS.map(r=>[r.date,r.time,r.auditor,(r.method||[]).join("、"),r.birth,...ITEMS.map((_,i)=>LBL[(r.items||[])[i]]||""),r.ok,r.bad,r.na,r.rate==null?"":r.rate+"%",rowOf(r)[NOTE_IDX],r.advice]);
+  const rows=RECS.map(r=>[formatDate(r.date),r.time,r.auditor,(r.method||[]).join("、"),r.birth,...ITEMS.map((_,i)=>LBL[(r.items||[])[i]]||""),r.ok,r.bad,r.na,r.rate==null?"":r.rate+"%",rowOf(r)[NOTE_IDX],r.advice]);
   download("病理送檢稽核紀錄.csv","\ufeff"+[head,...rows].map(a=>a.map(q).join(",")).join("\r\n"));
 }
 
